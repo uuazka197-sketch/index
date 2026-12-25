@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Prank</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: #000;
+    color: #fff;
+    font-family: 'Arial Black', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    user-select: none;
+    touch-action: none;
+  }
+
+  #startScreen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+    z-index: 10;
+  }
+
+  #startScreen h1 {
+    font-size: 2rem;
+    color: #ff0040;
+    text-shadow: 0 0 20px #ff0040;
+    animation: glow 0.6s infinite alternate;
+  }
+
+  #startScreen p {
+    font-size: 1rem;
+    color: #aaa;
+  }
+
+  #startBtn {
+    padding: 20px 45px;
+    font-size: 1.4rem;
+    font-weight: bold;
+    background: linear-gradient(45deg, #ff0040, #ff6b00);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 0 40px #ff0040;
+    animation: pulse 0.5s infinite;
+  }
+
+  #startBtn:active { transform: scale(0.92); }
+
+  @keyframes glow {
+    from { text-shadow: 0 0 10px #ff0040; }
+    to   { text-shadow: 0 0 40px #ff0040, 0 0 80px #ff0040; }
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 20px #ff0040; }
+    50%      { transform: scale(1.08); box-shadow: 0 0 60px #ff0040; }
+  }
+
+  /* ===== LAYAR PRANK ===== */
+  #prankScreen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 9999;
+    overflow: hidden;
+  }
+
+  #video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 3;
+    filter: contrast(1.3) saturate(1.5);
+    transform: scale(1.05);
+  }
+
+  /* Layer flash putih brutal */
+  #flashOverlay {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    z-index: 2;
+    opacity: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+  #flashOverlay.active {
+    animation: brutalFlash 0.045s infinite;
+  }
+  @keyframes brutalFlash {
+    0%   { opacity: 0; }
+    45%  { opacity: 1; }
+    50%  { opacity: 0.2; }
+    55%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Layer warna kedip (glitch) */
+  #colorOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    mix-blend-mode: difference;
+    opacity: 0;
+  }
+  #colorOverlay.active {
+    animation: colorGlitch 0.09s infinite;
+  }
+  @keyframes colorGlitch {
+    0%   { background: #ff0000; opacity: 0.6; }
+    25%  { background: #00ff00; opacity: 0.5; }
+    50%  { background: #0000ff; opacity: 0.6; }
+    75%  { background: #ffff00; opacity: 0.5; }
+    100% { background: #ff00ff; opacity: 0.6; }
+  }
+
+  /* Tulisan brutal */
+  #overlayText {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    font-size: clamp(3rem, 14vw, 8rem);
+    font-weight: 900;
+    color: #fff;
+    text-shadow:
+      0 0 10px #ff0000,
+      0 0 20px #ff0000,
+      0 0 40px #ff0000,
+      0 0 80px #ff0000,
+      3px 3px 0 #000;
+    animation: textBrutal 0.07s infinite;
+    pointer-events: none;
+    letter-spacing: 10px;
+    line-height: 1;
+    text-align: center;
+    padding: 20px;
+  }
+  @keyframes textBrutal {
+    0%   { opacity: 1; color: #ff0000; transform: scale(1) skew(0deg); }
+    20%  { opacity: 0.6; color: #fff; transform: scale(1.1) skew(5deg); }
+    40%  { opacity: 1; color: #ff0000; transform: scale(0.95) skew(-5deg); }
+    60%  { opacity: 0.4; color: #ffff00; transform: scale(1.15) skew(3deg); }
+    80%  { opacity: 1; color: #fff; transform: scale(1) skew(0deg); }
+    100% { opacity: 1; color: #ff0000; transform: scale(1.05) skew(-3deg); }
+  }
+
+  /* Getar layar brutal */
+  .screenShake {
+    animation: shake 0.05s infinite;
+  }
+  @keyframes shake {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    25%  { transform: translate(-8px, 6px) rotate(-1.5deg); }
+    50%  { transform: translate(8px, -6px) rotate(1.5deg); }
+    75%  { transform: translate(-6px, -8px) rotate(-1deg); }
+    100% { transform: translate(6px, 8px) rotate(1deg); }
+  }
+
+  /* Vignette gelap */
+  .vignette {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 250px 100px rgba(0,0,0,0.95);
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  /* Noise / grain overlay */
+  #noise {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0.15;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: noiseMove 0.1s steps(3) infinite;
+  }
+  @keyframes noiseMove {
+    0%   { transform: translate(0,0); }
+    33%  { transform: translate(-5%, -5%); }
+    66%  { transform: translate(5%, 5%); }
+    100% { transform: translate(0,0); }
+  }
+
+  /* Scanline */
+  #scanline {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0,0,0,0.35) 0px,
+      rgba(0,0,0,0.35) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    opacity: 0.6;
+  }
+
+  /* Error message */
+  #errorMsg {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #ff4444;
+    font-size: 0.8rem;
+    z-index: 10001;
+    display: none;
+    background: rgba(0,0,0,0.7);
+    padding: 8px 16px;
+    border-radius: 8px;
+  }
+
+  /* Fullscreen flash layer untuk senter */
+  #whiteFlash {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    z-index: 9998;
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- LAYAR AWAL -->
+<div id="startScreen">
+  <h1>⚠️ PERHATIAN ⚠️</h1>
+  <p>Izinkan kamera untuk melanjutkan</p>
+  <button id="startBtn">IZINKAN KAMERA</button>
+</div>
+
+<!-- LAYAR PRANK -->
+<div id="prankScreen">
+  <video id="video" playsinline loop muted autoplay></video>
+  <div id="noise"></div>
+  <div id="scanline"></div>
+  <div id="flashOverlay"></div>
+  <div id="colorOverlay"></div>
+  <div class="vignette"></div>
+  <div id="overlayText">YOU ARE AN IDIOT</div>
+</div>
+
+<div id="whiteFlash"></div>
+<div id="errorMsg"></div>
+
+<script>
+  const startBtn = document.getElementById('startBtn');
+  const startScreen = document.getElementById('startScreen');
+  const prankScreen = document.getElementById('prankScreen');
+  const video = document.getElementById('video');
+  const flashOverlay = document.getElementById('flashOverlay');
+  const colorOverlay = document.getElementById('colorOverlay');
+  const whiteFlash = document.getElementById('whiteFlash');
+  const errorMsg = document.getElementById('errorMsg');
+
+  // ============================================
+  // GANTI LINK VIDEO DI SINI
+  // ============================================
+  const VIDEO_URL = "https://www.image2url.com/r2/default/videos/1798094252903-86112ef4-98f8-4062-9fd7-3abfa816d5d7.mp4";
+  // ============================================
+
+  let torchTrack = null;
+  let flashInterval = null;
+  let vibeInterval = null;
+  let screenFlashInterval = null;
+  let shakeInterval = null;
+
+  startBtn.addEventListener('click', async () => {
+    try {
+      // Minta izin kamera
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+        audio: false
+      });
+
+      torchTrack = stream.getVideoTracks()[0];
+      const capabilities = torchTrack.getCapabilities ? torchTrack.getCapabilities() : {};
+      const hasTorch = capabilities.torch === true;
+
+      // Coba fullscreen (biar makin brutal)
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+
+      // Sembunyikan layar awal
+      startScreen.style.display = 'none';
+      prankScreen.style.display = 'block';
+
+      // Set video
+      video.src = VIDEO_URL;
+      video.play().catch(() => {});
+
+      // 1. Flash overlay brutal
+      flashOverlay.classList.add('active');
+
+      // 2. Color glitch overlay
+      colorOverlay.classList.add('active');
+
+      // 3. Getar layar brutal
+      prankScreen.classList.add('screenShake');
+
+      // 4. Senter HP kedip brutal (kalau ada)
+      if (hasTorch) {
+        let state = false;
+        flashInterval = setInterval(async () => {
+          state = !state;
+          try {
+            await torchTrack.applyConstraints({
+              advanced: [{ torch: state }]
+            });
+          } catch (e) {}
+        }, 45); // 45ms = super brutal
+      } else {
+        showError('Senter tidak tersedia — efek layar tetap aktif.');
+      }
+
+      // 5. Flash putih fullscreen (simulasi senter buat semua device)
+      let wf = false;
+      screenFlashInterval = setInterval(() => {
+        wf = !wf;
+        whiteFlash.style.opacity = wf ? '0.95' : '0';
+      }, 55);
+
+      // 6. Getar HP brutal
+      if (navigator.vibrate) {
+        vibeInterval = setInterval(() => {
+          navigator.vibrate([80, 30, 80, 30, 200]);
+        }, 250);
+      }
+
+      // 7. Ganti warna tulisan tiap 100ms (extra chaos)
+      const textEl = document.getElementById('overlayText');
+      const colors = ['#ff0000', '#ffffff', '#ffff00', '#ff00ff', '#00ffff'];
+      let ci = 0;
+      setInterval(() => {
+        ci = (ci + 1) % colors.length;
+        textEl.style.color = colors[ci];
+      }, 80);
+
+      // 8. Random scale text biar makin gila
+      setInterval(() => {
+        textEl.style.transform = `scale(${0.9 + Math.random() * 0.4}) rotate(${(Math.random()-0.5)*6}deg)`;
+      }, 60);
+
+    } catch (err) {
+      showError('Izin kamera ditolak! Kamu harus mengizinkan kamera untuk melanjutkan.');
+    }
+  });
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.style.display = 'block';
+  }
+
+  // Bersihkan semua interval saat halaman ditutup
+  window.addEventListener('beforeunload', () => {
+    if (flashInterval) clearInterval(flashInterval);
+    if (vibeInterval) clearInterval(vibeInterval);
+    if (screenFlashInterval) clearInterval(screenFlashInterval);
+    if (shakeInterval) clearInterval(shakeInterval);
+    if (torchTrack) {
+      torchTrack.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+      torchTrack.stop();
+    }
+    if (navigator.vibrate) navigator.vibrate(0);
+  });
+</script>
+</body>
+</html>
